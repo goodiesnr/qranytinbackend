@@ -18,7 +18,7 @@ const CreateQRcode = async (req, res) => {
             bgColor: req.body.bgColor || "#ffffff",
         });
 
-        const backendScanURL = `http://localhost:3000/api/qrcodes/${newQRcode._id}`;
+        const backendScanURL = `https://qranytinbackend.onrender.com/api/qrcodes/${newQRcode._id}`;
         newQRcode.scanUrl = backendScanURL;
 
         const generatedImageString = await QRCode.toDataURL(backendScanURL, {
