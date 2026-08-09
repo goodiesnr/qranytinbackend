@@ -1,4 +1,5 @@
 require("dotenv").config();
+const mongoose = require("mongoose");
 const User = require("../models/user.js");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
@@ -15,13 +16,13 @@ const signupUser = async (req, res) => {
   const email = sanitize(req.body.email || "").toLowerCase();
 
   try {
+    if (!firstname || !email || !password) {
+      return res.status(400).json({ message: "All field is required" });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
-    }
-
-    if (!firstname && !email && !password) {
-      return res.status(400).json({ message: "All field is required" });
     }
 
     const saltRounds = 10;
@@ -104,8 +105,6 @@ const getUserById = async (req, res) => {
   }
 
   try {
-    console.log("token userId:", req.user.userId);
-    console.log("param userId:", userId);
     if (req.user.userId !== userId && req.user.role !== "admin") {
       return res
         .status(403)
@@ -268,11 +267,6 @@ const verifyEmail = async (req, res) => {
     }
 
     if (user.verifyOtp === "" || user.verifyOtp !== otp) {
-      console.log(
-        "OTP mismatch:",
-        !user.verifyOtp === "",
-        user.verifyOtp !== otp,
-      );
       return res.status(400).json({ success: false, message: "Invalid OTP" });
     }
 

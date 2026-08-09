@@ -37,7 +37,7 @@ app.use("/api/qrcodes", qrcodeRoutes)
 
 mongoose
     //.connect(mongodb_url)
-    .connect("mongodb://localhost:27017/qranytinbackend")
+    .connect(mongodb_url)
     .then(() => {
         console.log("Connected to MongoDB Atlas");
 

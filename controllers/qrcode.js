@@ -37,8 +37,7 @@ const CreateQRcode = async (req, res) => {
             qrCode: newQRcode
         });
     } catch (error) {
-        console.error(error);
-        return res.status(500).json({ message: "Server error", error: err.message });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
