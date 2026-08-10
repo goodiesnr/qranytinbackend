@@ -28,6 +28,12 @@ const qrCodeSchema = new mongoose.Schema({
     fgColor: { type: String, default: "#000000" },
     bgColor: { type: String, default: "#ffffff" },
     scanCount: { type: Number, default: 0 },
+
+    wifiSSID: { type: String },
+    wifiPassword: { type: String },
+    wifiEncryption: { type: String, enum: ["WPA", "WEP", "nopass"], default: "WPA" },
+    wifiHidden: { type: Boolean, default: false },
+
     createdAt: {
         type: Date,
         default: Date.now,

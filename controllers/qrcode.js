@@ -2,6 +2,7 @@ const QRcodeModel = require("../models/qrcode.js");
 const User = require("../models/user.js");
 const sanitize = require("../utils/sanitize.js");
 const QRCode = require('qrcode');
+const { buildWifiPayload } = require("../utils/wifiqr.js");
 
 const CreateQRcode = async (req, res) => {
     try {
@@ -18,10 +19,27 @@ const CreateQRcode = async (req, res) => {
             bgColor: req.body.bgColor || "#ffffff",
         });
 
-        const backendScanURL = `https://qranytinbackend.onrender.com/api/qrcodes/${newQRcode._id}`;
-        newQRcode.scanUrl = backendScanURL;
+        let qrContent;
 
-        const generatedImageString = await QRCode.toDataURL(backendScanURL, {
+        if (req.body.type === "wifi") {
+            newQRcode.wifiSSID = sanitize(req.body.ssid);
+            newQRcode.wifiPassword = req.body.password || "";
+            newQRcode.wifiEncryption = req.body.encryption || "WPA";
+            newQRcode.wifiHidden = !!req.body.hidden;
+
+            qrContent = buildWifiPayload({
+                ssid: newQRcode.wifiSSID,
+                password: newQRcode.wifiPassword,
+                encryption: newQRcode.wifiEncryption,
+                hidden: newQRcode.wifiHidden,
+            });
+        } else {
+            const backendScanURL = `https://qranytinbackend.onrender.com/api/qrcodes/${newQRcode._id}`;
+            newQRcode.scanUrl = backendScanURL;
+            qrContent = backendScanURL;
+        }
+
+        const generatedImageString = await QRCode.toDataURL(qrContent, {
             color: {
                 dark: newQRcode.fgColor,
                 light: newQRcode.bgColor
@@ -154,19 +172,50 @@ const UpdateQRcode = async (req, res) => {
         }
 
         const name = req.body.name ? sanitize(req.body.name) : qrcode.name;
-        const redirectURL = req.body.redirectURL || qrcode.redirectURL;
         const fgColor = req.body.fgColor || qrcode.fgColor;
         const bgColor = req.body.bgColor || qrcode.bgColor;
 
-        if (!name || !redirectURL) {
-            return res
-                .status(400)
-                .json({ message: "Name and redirect URL cannot be empty" });
+        if (!name) {
+            return res.status(400).json({ message: "Name cannot be empty" });
         }
 
-        let qrImage = qrcode.qrImage;
-        if (req.body.fgColor || req.body.bgColor) {
-            qrImage = await QRCode.toDataURL(qrcode.scanUrl, {
+        const updateFields = { name, fgColor, bgColor };
+        let qrContent;
+
+        if (qrcode.type === "wifi") {
+            const wifiSSID = req.body.ssid !== undefined ? sanitize(req.body.ssid) : qrcode.wifiSSID;
+            const wifiPassword = req.body.password !== undefined ? req.body.password : qrcode.wifiPassword;
+            const wifiEncryption = req.body.encryption || qrcode.wifiEncryption;
+            const wifiHidden = req.body.hidden !== undefined ? !!req.body.hidden : qrcode.wifiHidden;
+
+            if (!wifiSSID) {
+                return res.status(400).json({ message: "SSID cannot be empty" });
+            }
+
+            updateFields.wifiSSID = wifiSSID;
+            updateFields.wifiPassword = wifiPassword;
+            updateFields.wifiEncryption = wifiEncryption;
+            updateFields.wifiHidden = wifiHidden;
+
+            qrContent = buildWifiPayload({
+                ssid: wifiSSID,
+                password: wifiPassword,
+                encryption: wifiEncryption,
+                hidden: wifiHidden,
+            });
+        } else {
+            const redirectURL = req.body.redirectURL || qrcode.redirectURL;
+
+            if (!redirectURL) {
+                return res.status(400).json({ message: "Redirect URL cannot be empty" });
+            }
+
+            updateFields.redirectURL = redirectURL;
+            qrContent = qrcode.scanUrl;
+        }
+
+        if (req.body.fgColor || req.body.bgColor || req.body.ssid !== undefined || req.body.password !== undefined || req.body.encryption || req.body.hidden !== undefined) {
+            updateFields.qrImage = await QRCode.toDataURL(qrContent, {
                 color: {
                     dark: fgColor,
                     light: bgColor,
@@ -176,13 +225,7 @@ const UpdateQRcode = async (req, res) => {
 
         const updatedQRcode = await QRcodeModel.findByIdAndUpdate(
             qrcodeId,
-            {
-                name,
-                redirectURL,
-                fgColor,
-                bgColor,
-                qrImage,
-            },
+            updateFields,
             { new: true, runValidators: true }
         );
 
