@@ -11,6 +11,7 @@ const mongodb_url = process.env.MONGO_URI;
 const allowedOrigins = [
     "http://localhost:5173",
     "https://qranytin.vercel.app",
+    "http://localhost:8081",
 ];
 
 app.use(express.json());
